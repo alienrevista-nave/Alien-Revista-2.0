@@ -183,9 +183,12 @@ const blips=[...Array(6)].map(()=>{const c=document.createElementNS(NS,'circle')
 const V=0x2bff9a,M=0xff2bd6,cv=$('cv'),stage=$('stage'),tip=$('tip');
 const PAR={a:.3,y:3};   // intensidad del parallax (giro en radianes, altura)
 const HOVER={mezcla:.4};   // brillo rosa al pasar el mouse: 0 = nada, 1 = rosa pleno (menos = más transparente)
-const ZOOM={ini:.85,min:.45,max:1.1,paso:.0012};   // rueda del mouse: 1 = distancia original, menos = más cerca
+const ZOOM={ini:.7,min:.3,max:1.1,paso:.0018};   // rueda del mouse: 1 = distancia original, menos = más cerca
+const COL404={vel:.3,fade:1.6,base:.12};   // columna del 404: velocidad de los 0 y 1, caída del degradé (más = se apaga antes), brillo de fondo
+const COLOR_SRGB=true;   // true = colores más parecidos a Blender (más claros); false = como estaba antes
 const FLY=7000;         // duración del vuelo de entrada (ms)
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+if(COLOR_SRGB)renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05060a);
 const cam=new THREE.PerspectiveCamera(45,1,.5,2000);
 scene.add(new THREE.AmbientLight(0x7a5aff,.9));
@@ -217,9 +220,25 @@ new THREE.GLTFLoader().load('ciudad.glb',gltf=>{
   const s=SECCIONES.find(s=>s.match.some(w=>nm.includes(w)));
   if(s){let p=n.parent,ya=false;while(p){if(p.userData.sec)ya=true;p=p.parent}
    if(!ya){registrar(n,s);n.traverse(m=>{if(m.isMesh){m.material=m.material.clone();if(m.material.emissive)m.userData.e0=[m.material.emissive.clone(),m.material.emissiveIntensity]}})}}});
+ const maxA=renderer.capabilities.getMaxAnisotropy();
+ gltf.scene.traverse(n=>{if(!n.isMesh)return;
+  [].concat(n.material).forEach(m=>{[m.map,m.emissiveMap,m.normalMap,m.roughnessMap].forEach(t=>{if(t)t.anisotropy=maxA})});
+  if((n.name||'').toLowerCase().includes('columna'))columna(n)});
  const faltan=SECCIONES.filter(s=>s.match.length&&!clickables.some(o=>o.userData.sec==s.id));
  if(faltan.length)console.warn('Sin objeto en el .glb para:',faltan.map(s=>s.id));
 },undefined,()=>{});
+
+let colMat=null;
+function columna(n){const g=n.geometry;g.computeBoundingBox();const bb=g.boundingBox;
+ const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');
+ x.font='bold 30px monospace';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
+ for(let i=0;i<8;i++)for(let j=0;j<16;j++){if(Math.random()<.75)x.fillText(Math.random()<.5?'0':'1',i*32+16,j*32+17)}
+ const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+ colMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+  uniforms:{tex:{value:tx},time:{value:0},y0:{value:bb.min.y},y1:{value:bb.max.y},col:{value:new THREE.Color(V)},fade:{value:COL404.fade},base:{value:COL404.base}},
+  vertexShader:'varying vec2 vUv;varying float vY;void main(){vUv=uv;vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D tex;uniform float time,y0,y1,fade,base;uniform vec3 col;varying vec2 vUv;varying float vY;void main(){float t=clamp((vY-y0)/(y1-y0),0.,1.);float g=pow(1.-t,fade);float d=texture2D(tex,vec2(vUv.x*3.,t*1.5+time)).a;gl_FragColor=vec4(mix(col,vec3(1.),d*.35),(base+d*.9)*g);}'});
+ n.material=colMat;n.renderOrder=2}
 
 // cámara: vuelo desde el espacio hasta la vista de la ciudad, y después parallax
 const P0=new THREE.Vector3(0,30,240),P1=new THREE.Vector3(18.7,17.5,18.7),T0=new THREE.Vector3(0,-PR,0),T1=new THREE.Vector3(0,1,0),tg=new THREE.Vector3();
@@ -258,7 +277,8 @@ cv.addEventListener('click',e=>{if(volando)return;const o=pick(e);if(o)abrir(o.u
  else{sx+=(mx-sx)*.05;sy+=(my-sy)*.05;const k=calma?0:1,a=Math.PI/4+(sx*PAR.a+Math.sin((t-tEnd)/4000)*.03)*k;
   zc+=(zt-zc)*.1;const R=26.45*zc;
   cam.position.set(Math.cos(a)*R,(17.5+sy*PAR.y*k)*zc,Math.sin(a)*R);cam.lookAt(T1);
-  const pn=Math.max(0,1-zc);cam.translateX(sx*pn*5*k);cam.translateY(-sy*pn*3*k)}
+  const pn=Math.max(0,1-zc);cam.translateX(sx*pn*8*k);cam.translateY(-sy*pn*5*k)}
+ if(colMat&&!calma)colMat.uniforms.time.value=t/1000*COL404.vel;
  planet.rotation.y+=.0004;renderer.render(scene,cam)})(0);
 resize();
 </script>
