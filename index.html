@@ -39,10 +39,11 @@ h2{font-family:'VT323',monospace;font-size:1.35rem;font-weight:400;margin:0 0 .5
 .item{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;border:0;border-bottom:1px solid #0f2b20;padding:.35rem .2rem;font-size:.85rem}
 .item:hover,.item.act{background:rgba(255,43,214,.14);color:#fff}
 .item i{font-style:normal;color:var(--m);width:1.4em}
-.ic{flex:none;position:relative;overflow:hidden;width:30px;height:30px;border:1px dashed var(--vd);display:grid;place-items:center}
-.ic::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 1px,#0009 1px 2px)}
-.item:hover .ic img,.item.act .ic img{filter:drop-shadow(0 0 3px var(--v))}
-.ic img{width:100%;height:100%;object-fit:contain}
+.ic{flex:none;position:relative;overflow:hidden;isolation:isolate;background:#000;width:30px;height:30px;border:1px dashed var(--vd);display:grid;place-items:center}
+.ic::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--m);mix-blend-mode:multiply}
+.ic::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 1px,#0009 1px 2px)}
+.item:hover .ic img,.item.act .ic img{filter:grayscale(1) brightness(1.9)}
+.ic img{width:100%;height:100%;object-fit:contain;filter:grayscale(1) brightness(1.4)}
 .item small{display:block;color:var(--dim);font-size:.7rem}
 #redes a{display:block;color:var(--txt);text-decoration:none;padding:.4rem 0;border-bottom:1px solid #0f2b20;font-size:.85rem}
 #redes a:hover{color:var(--m)}
@@ -137,11 +138,11 @@ const SECCIONES=[
  {id:'error404',nombre:'ERROR 404',sub:'Editorial',match:['error','glitch','404'],forma:{x:0,z:0,w:1.6,h:.15,d:1.6},notas:[{titulo:'Editorial',texto:'[Pegá acá el texto de la nota]'}]},
  {id:'psicosis',nombre:'PSICOSIS COLECTIVA',sub:'Sistema de vigilancia',match:['cctv','camara','cámara','psicosis'],forma:{x:2.6,z:-2.4,w:.5,h:2.6,d:.5},notas:[{titulo:'Ensayo 1',texto:'[Pegá acá el texto de la nota]'}]},
  {id:'sinismos',nombre:'SIN-ISMOS',sub:'Museo de ideologías',match:['templo','sinismo','sacro'],forma:{x:3.4,z:1.6,w:2,h:1.8,d:1.6},notas:[{titulo:'Futurismo',texto:'[Pegá acá el texto de la nota]'}]},
- {id:'archivo',nombre:'ARCHIVO CORRUPTO',sub:'Terminal abandonada',match:['tacho','basura','archivo'],forma:{x:-.6,z:2.8,w:.6,h:.9,d:.6},notas:[{titulo:'Fragmento 01',texto:'[Pegá acá el texto de la nota]'}]},
- {id:'gameover',nombre:'GAME OVER',sub:'Arcade',match:['game over','game_over','arcade','corazones'],forma:{x:2.2,z:3.2,w:.9,h:1.4,d:.7},notas:[{titulo:'Crítica 1',texto:'[Pegá acá el texto de la nota]'}]},
  {id:'fotogramas',nombre:'FOTOGRAMAS',sub:'Cine abandonado',match:['fotograma','cine','object_258'],forma:{x:-3.2,z:1.2,w:2.2,h:2.2,d:1.8},notas:[{titulo:'Análisis 1',texto:'[Pegá acá el texto de la nota]'}]},
  {id:'frecuencias',nombre:'FRECUENCIAS',sub:'Torre de transmisión',match:['frecuencia','torre','radio'],forma:{x:-2.6,z:-2.6,w:1.6,h:3.6,d:1.6},notas:[{titulo:'Reseña 1',texto:'[Pegá acá el texto de la nota]'}]},
- {id:'cronicas',nombre:'CRÓNICAS TERRESTRES',sub:'Mini relatos desde la órbita',match:[],notas:[{titulo:'Crónica 1',texto:'[Pegá acá el texto de la nota]'}]},
+ {id:'gameover',nombre:'GAME OVER',sub:'Arcade',match:['game over','game_over','arcade','corazones'],forma:{x:2.2,z:3.2,w:.9,h:1.4,d:.7},notas:[{titulo:'Crítica 1',texto:'[Pegá acá el texto de la nota]'}]},
+ {id:'archivo',nombre:'ARCHIVO CORRUPTO',sub:'Terminal abandonada',match:['tacho','basura','archivo'],forma:{x:-.6,z:2.8,w:.6,h:.9,d:.6},notas:[{titulo:'Fragmento 01',texto:'[Pegá acá el texto de la nota]'}]},
+ {id:'cronicas',oculta:true,nombre:'CRÓNICAS TERRESTRES',sub:'Mini relatos desde la órbita',match:[],notas:[{titulo:'Crónica 1',texto:'[Pegá acá el texto de la nota]'}]},
  {id:'info',oculta:true,nombre:'INFO DEL SITIO',sub:'Créditos',match:[],notas:[{titulo:'Créditos',texto:'Revista Alien, fanzine digital y físico.\n\nTipografía del logo: BD Geminis, por Büro Destruct (typedifferent.com).'}]}
 ];
 const REDES=[{t:'Instagram',url:'https://www.instagram.com/alien.revista'},{t:'Contacto',url:'mailto:alien.revista@gmail.com'},{t:'Info del sitio',sec:'info'},{t:'Movimiento: activado',mov:1}]; // editar o agregar links
@@ -156,7 +157,7 @@ $('entrar').onclick=()=>{$('boot').classList.add('off');$('hud').classList.add('
 const ICONO={error404:'error_404',psicosis:'psicosis_colectiva',archivo:'archivo_corrupto',gameover:'game_over',cronicas:'cronicas_terrestres'};   // id de la sección → nombre del archivo en iconos/ (si es igual, no hace falta)
 const icon=id=>`<span class="ic"><img src="iconos/${ICONO[id]||id}.png" alt="" onerror="this.style.visibility='hidden'"></span>`;
 SECCIONES.filter(s=>!s.oculta).forEach((s,i)=>{const b=document.createElement('button');b.className='item';b.dataset.id=s.id;
- b.innerHTML=`${icon(s.id)}<i>${String(i+1).padStart(2,'0')}</i><span>${s.nombre}<small>${s.sub}</small></span>`;b.onclick=()=>abrir(s.id);$('menu').appendChild(b)});
+ b.innerHTML=`${icon(s.id)}<span>${s.nombre}<small>${s.sub}</small></span>`;b.onclick=()=>abrir(s.id);$('menu').appendChild(b)});
 $('redes').innerHTML=REDES.map(r=>r.mov?`<a href="#" data-mov>${r.t}</a>`:r.sec?`<a href="#" data-sec="${r.sec}">${r.t}</a>`:`<a href="${r.url}"${r.url.startsWith('http')?' target="_blank" rel="noopener"':''}>${r.t}</a>`).join('');
 $('redes').addEventListener('click',e=>{const m=e.target.closest('a[data-mov]');if(m){e.preventDefault();calma=!calma;document.body.classList.toggle('calma',calma);m.textContent='Movimiento: '+(calma?'reducido':'activado');if(calma&&volando)fin();return}const a=e.target.closest('a[data-sec]');if(a){e.preventDefault();abrir(a.dataset.sec)}});
 $('radar').onclick=()=>abrir('cronicas');
