@@ -39,7 +39,9 @@ h2{font-family:'VT323',monospace;font-size:1.35rem;font-weight:400;margin:0 0 .5
 .item{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;border:0;border-bottom:1px solid #0f2b20;padding:.35rem .2rem;font-size:.85rem}
 .item:hover,.item.act{background:rgba(255,43,214,.14);color:#fff}
 .item i{font-style:normal;color:var(--m);width:1.4em}
-.ic{flex:none;width:30px;height:30px;border:1px dashed var(--vd);display:grid;place-items:center}
+.ic{flex:none;position:relative;overflow:hidden;width:30px;height:30px;border:1px dashed var(--vd);display:grid;place-items:center}
+.ic::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 1px,#0009 1px 2px)}
+.item:hover .ic img,.item.act .ic img{filter:drop-shadow(0 0 3px var(--v))}
 .ic img{width:100%;height:100%;object-fit:contain}
 .item small{display:block;color:var(--dim);font-size:.7rem}
 #redes a{display:block;color:var(--txt);text-decoration:none;padding:.4rem 0;border-bottom:1px solid #0f2b20;font-size:.85rem}
@@ -151,7 +153,8 @@ let li=0;(function t(){if(li<lines.length){$('log').textContent+=lines[li++]+'\n
 $('entrar').onclick=()=>{$('boot').classList.add('off');$('hud').classList.add('on');setTimeout(()=>{resize();startIntro()},60)};
 
 /* ============ MENÚ + LECTOR ============ */
-const icon=id=>`<span class="ic"><img src="iconos/${id}.png" alt="" onerror="this.style.visibility='hidden'"></span>`;
+const ICONO={error404:'error_404',psicosis:'psicosis_colectiva',archivo:'archivo_corrupto',gameover:'game_over',cronicas:'cronicas_terrestres'};   // id de la sección → nombre del archivo en iconos/ (si es igual, no hace falta)
+const icon=id=>`<span class="ic"><img src="iconos/${ICONO[id]||id}.png" alt="" onerror="this.style.visibility='hidden'"></span>`;
 SECCIONES.filter(s=>!s.oculta).forEach((s,i)=>{const b=document.createElement('button');b.className='item';b.dataset.id=s.id;
  b.innerHTML=`${icon(s.id)}<i>${String(i+1).padStart(2,'0')}</i><span>${s.nombre}<small>${s.sub}</small></span>`;b.onclick=()=>abrir(s.id);$('menu').appendChild(b)});
 $('redes').innerHTML=REDES.map(r=>r.mov?`<a href="#" data-mov>${r.t}</a>`:r.sec?`<a href="#" data-sec="${r.sec}">${r.t}</a>`:`<a href="${r.url}"${r.url.startsWith('http')?' target="_blank" rel="noopener"':''}>${r.t}</a>`).join('');
